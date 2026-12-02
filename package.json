@@ -1,0 +1,11 @@
+{
+  "name": "md-to-sysml",
+  "version": "1.0.0",
+  "description": "Générateur de diagrammes SysML (contexte, cas d'utilisation, exigences) à partir de fichiers Markdown",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/test.mjs"
+  },
+  "engines": { "node": ">=18" }
+}
