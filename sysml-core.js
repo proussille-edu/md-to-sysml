@@ -342,6 +342,12 @@
       }
       return `<g fill="${c}">${s}</g>`;
     },
+    // ligne brisée (tracé à angle droit)
+    poly(pts, c, o = {}) {
+      if (!PAL.hand) return `<polyline points="${pts.map(p => f1(p.x) + ',' + f1(p.y)).join(' ')}" fill="none" stroke="${c}" stroke-width="${o.w || 1.6}" stroke-linejoin="round"${o.dash ? ' stroke-dasharray="7 5"' : ''}/>`;
+      let s = ''; for (let i = 1; i < pts.length; i++) if (Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) > .5) s += D.line(pts[i - 1], pts[i], c, o);
+      return s;
+    },
     // pointe de flèche ouverte en b, direction dir
     arrow(b, dir, c) {
       const len = PAL.hand ? 15 : 12, pts = [-1, 1].map(sg => ({ x: b.x + Math.cos(dir + Math.PI + sg * .45) * len, y: b.y + Math.sin(dir + Math.PI + sg * .45) * len }));
@@ -541,18 +547,45 @@
     items.forEach(n => { if (n.x != null) P[n.id] = { x: n.x, y: n.y }; });
     let links = '', shapes = '', labs = '';
     const byId = Object.fromEntries(items.map(n => [n.id, n]));
-    items.forEach(n => {
-      if (!n.p || !byId[n.p]) return;
-      const pc = P[n.id], pp = P[n.p];
-      if (n.rel === 'derive') {
-        const a = edgePt(pc, S[n.id], pp.x, pp.y), b = edgePt(pp, S[n.p], pc.x, pc.y);
-        links += D.line(a, b, PAL.line, { dash: 1 }) + D.arrow(b, Math.atan2(b.y - a.y, b.x - a.x), PAL.line);
-        labs += label(wrap('«deriveReqt»', 300, 13), (a.x + b.x) / 2, (a.y + b.y) / 2, PAL.line);
-      } else {
-        const a = edgePt(pc, S[n.id], pp.x, pp.y), b = edgePt(pp, S[n.p], pc.x, pc.y);
-        const dx = a.x - b.x, dy = a.y - b.y, L = Math.hypot(dx, dy) || 1, c = { x: b.x + dx / L * 8, y: b.y + dy / L * 8 };
-        links += D.line(a, c, PAL.ink); labs += D.contain(c, PAL.ink);
+    // liens tracés à angle droit, en arbre : sous chaque exigence, un seul ⊕ au milieu du bord bas,
+    // un tronc vertical, une barre horizontale, puis une descente vers chaque exigence contenue.
+    // Les dérivations («deriveReqt») suivent le même principe, en pointillé, avec leur propre point d'arrivée.
+    const top = id => P[id].y - S[id].ry, bot = id => P[id].y + S[id].ry;
+    Object.entries(kids).forEach(([pid, list]) => {
+      if (!pid || !byId[pid]) return;
+      const pp = P[pid], pb = bot(pid);
+      const below = list.filter(c => top(c.id) > pb + 24), other = list.filter(c => !below.includes(c));
+      const busY = below.length ? pb + Math.max(14, (Math.min(...below.map(c => top(c.id))) - pb) / 2) : 0;
+      const cont = below.filter(c => c.rel !== 'derive'), der = below.filter(c => c.rel === 'derive');
+      if (cont.length) {
+        const c0 = { x: pp.x, y: pb + 8 }, xs = cont.map(c => P[c.id].x);
+        const lo = Math.min(pp.x, ...xs), hi = Math.max(pp.x, ...xs);
+        links += D.poly([{ x: pp.x, y: pb + 15 }, { x: pp.x, y: busY }], PAL.ink);
+        if (hi - lo > 1) links += D.poly([{ x: lo, y: busY }, { x: hi, y: busY }], PAL.ink);
+        cont.forEach(c => { links += D.poly([{ x: P[c.id].x, y: busY }, { x: P[c.id].x, y: top(c.id) }], PAL.ink); });
+        labs += D.contain(c0, PAL.ink);
       }
+      // points d'arrivée des dérivations : à droite du ⊕ s'il y en a un, sinon centrés
+      const span = Math.min(S[pid].rx - 16, 34);
+      der.forEach((c, i) => {
+        const ax = pp.x + (cont.length ? (i + 1) * span : (i - (der.length - 1) / 2) * span);
+        const cx = P[c.id].x, ct = top(c.id), y2 = busY + (cont.length ? 10 : 0);
+        const pts = [{ x: cx, y: ct }, { x: cx, y: y2 }, { x: ax, y: y2 }, { x: ax, y: pb }];
+        links += D.poly(pts, PAL.line, { dash: 1 }) + D.arrow({ x: ax, y: pb }, -Math.PI / 2, PAL.line);
+        const lm = wrap('«deriveReqt»', 300, 13);
+        labs += label(lm, cx + (ax < cx ? -1 : 1) * (lm.w / 2 + 8), (y2 + ct) / 2 + 2, PAL.line);
+      });
+      // exigence placée à la main ailleurs que dessous : lien direct
+      other.forEach(c => {
+        const pc = P[c.id], a = edgePt(pc, S[c.id], pp.x, pp.y), b = edgePt(pp, S[pid], pc.x, pc.y);
+        if (c.rel === 'derive') {
+          links += D.line(a, b, PAL.line, { dash: 1 }) + D.arrow(b, Math.atan2(b.y - a.y, b.x - a.x), PAL.line);
+          labs += label(wrap('«deriveReqt»', 300, 13), (a.x + b.x) / 2, (a.y + b.y) / 2, PAL.line);
+        } else {
+          const dx = a.x - b.x, dy = a.y - b.y, L = Math.hypot(dx, dy) || 1, k = { x: b.x + dx / L * 8, y: b.y + dy / L * 8 };
+          links += D.line(a, k, PAL.ink); labs += D.contain(k, PAL.ink);
+        }
+      });
     });
     items.forEach(n => {
       const p = P[n.id], s = S[n.id], x0 = p.x - s.rx, y0 = p.y - s.ry;
