@@ -1,6 +1,6 @@
 # Diagrammes SysML depuis Markdown
 
-👉 **Générateur en ligne : https://proussille-edu.github.io/md-to-sysml/** (une fois GitHub Pages activé, voir plus bas)
+👉 **Générateur en ligne : https://proussille-edu.github.io/md-to-sysml/**
 
 On décrit un système dans un fichier Markdown, en simples listes, et on obtient ses **trois diagrammes SysML** :
 
@@ -102,8 +102,8 @@ Aucune dépendance à installer : Node 18 ou plus suffit. Le script signale les 
 
 ## Utiliser l'éditeur visuel
 
+En ligne : **https://proussille-edu.github.io/md-to-sysml/** (GitHub Pages, branche `main`, dossier racine).
 Hors ligne : ouvrez `index.html` dans un navigateur (un double-clic suffit).
-En ligne : activez GitHub Pages (Settings › Pages › branche `main`, dossier racine).
 
 - On tape le Markdown à gauche, le diagramme se dessine en direct ; les onglets **Contexte**, **Cas d'utilisation** et **Exigences** passent d'un diagramme à l'autre.
 - On peut **déplacer les éléments** à la souris ; la position est gardée dans le Markdown. **Réorganiser** revient à la disposition automatique.
