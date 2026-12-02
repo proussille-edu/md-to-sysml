@@ -88,4 +88,21 @@ t('fichier sans section', () => {
   assert.equal(Y.check(S).length, 1);
 });
 
+t('bulles de légende', () => {
+  const src = '# Carrousel\nlegende: M=#b7791f, E=#c0392b\n\n## Contexte\n- Plateau : entraîne {M}\n\n## Exigences\n- Masse : Moins de 1 kg {M} [#EX-1]\n  - Éclairage : Une LED. {I #2b6cb0}\n  - Sans bulle : Rien.\n';
+  const [S] = Y.parseMarkdown(src);
+  assert.equal(S.leg, 'M=#b7791f, E=#c0392b');
+  assert.deepEqual(Y.legendMap(S), { m: '#b7791f', e: '#c0392b' });
+  const [a, b, c] = S.req.items;
+  assert.equal(a.tag, 'M'); assert.equal(a.txt, 'Moins de 1 kg'); assert.equal(a.rid, 'EX-1');
+  assert.equal(b.tag, 'I'); assert.equal(b.tagC, '#2b6cb0'); assert.equal(b.txt, 'Une LED.');
+  assert.equal(c.tag, undefined);
+  assert.equal(S.ctx.items[0].tag, 'M'); assert.equal(S.ctx.items[0].lab, 'entraîne');
+  const svg = Y.render(S, 'req').svg;
+  assert.equal((svg.match(/class="bulle"/g) || []).length, 2);
+  assert.ok(svg.includes('fill="#b7791f"') && svg.includes('fill="#2b6cb0"'));
+  const [S2] = Y.parseMarkdown(Y.toMarkdown(S));
+  assert.equal(S2.leg, S.leg); assert.equal(S2.req.items[1].tagC, '#2b6cb0'); assert.equal(S2.ctx.items[0].tag, 'M');
+});
+
 console.log(`${n} test(s) réussi(s).`);

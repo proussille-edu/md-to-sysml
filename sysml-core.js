@@ -13,6 +13,9 @@
  *   ctx: { items: [{ id, t, k: 'actor'|'block'|'env', lab, x?, y? }] },
  *   uc:  { actors: [{ id, t, x?, y? }], cases: [{ id, t, p, rel: 'include'|'extend', act: [noms], x?, y? }] },
  *   req: { items: [{ id, t, txt, p, rel: 'contain'|'derive', rid?, x?, y? }] } }
+ *
+ * Chaque élément peut porter une bulle de légende { tag, tagC? } : « {M} » ou « {M #c4540f} » dans le Markdown.
+ * « legende: M=#b7791f, E=#c0392b, I=#2b6cb0 » donne la couleur de chaque légende.
  */
 (function (root, factory) {
   const api = factory();
@@ -42,7 +45,15 @@
 
   /* ---------- Markdown ---------- */
 
-  const META = { theme: 'theme', discipline: 'disc', matiere: 'disc', style: 'style', couleurs: 'style', prefixe: 'pre', prefix: 'pre' };
+  const META = { theme: 'theme', discipline: 'disc', matiere: 'disc', style: 'style', couleurs: 'style', prefixe: 'pre', prefix: 'pre', legende: 'leg', legend: 'leg', legendes: 'leg' };
+  // bulle de légende « {M} » ou « {M #c4540f} » retirée du texte
+  const TAG = /\{\s*([^{}#]{1,16}?)\s*(#[0-9a-fA-F]{3,8})?\s*\}/;
+  function takeTag(t, o) {
+    const m = t.match(TAG);
+    if (m) { o.tag = m[1].trim(); if (m[2]) o.tagC = m[2]; t = t.replace(TAG, ' ').replace(/\s+/g, ' '); }
+    return t.trim();
+  }
+  const tagMark = n => n.tag ? ' {' + n.tag + (n.tagC ? ' ' + n.tagC : '') + '}' : '';
   const POS = /\[\s*@\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]/;
   const ACTOR_K = /^(acteur|acteurs|humain|personne|utilisateur|actor)$/;
   const ENV_K = /^(environnement|milieu|milieu exterieur|env)$/;
@@ -76,7 +87,7 @@
 
   function parseCtx(raw) {
     const n = { id: nid(), t: '', k: 'block', lab: '' };
-    let t = takePos(raw, n);
+    let t = takeTag(takePos(raw, n), n);
     let [name, lab] = splitColon(t);
     const [nm, mk] = takeMarker(name, v => ACTOR_K.test(v) || ENV_K.test(v) || BLOCK_K.test(v));
     n.t = nm; n.lab = lab;
@@ -86,7 +97,7 @@
   const REL_INC = /^(include|inclut|inclusion|inclus|includes)$/, REL_EXT = /^(extend|etend|extension|extends)$/;
   function parseUc(raw) {
     const n = { id: nid(), t: '', p: '', rel: 'include', act: [] };
-    let t = takePos(raw, n);
+    let t = takeTag(takePos(raw, n), n);
     t = t.replace(/\[([^\]@#][^\]]*)\]/g, (m, a) => { a.split(/[,;]/).map(s => s.trim()).filter(Boolean).forEach(s => n.act.push(s)); return ''; }).trim();
     const [nm, mk] = takeMarker(t, v => REL_INC.test(v) || REL_EXT.test(v));
     n.t = nm; if (REL_EXT.test(mk)) n.rel = 'extend';
@@ -95,7 +106,7 @@
   const REL_DER = /^(derive|derivee|deriv|derivereqt|derive de)$/;
   function parseReq(raw) {
     const n = { id: nid(), t: '', txt: '', p: '', rel: 'contain' };
-    let t = takePos(raw, n);
+    let t = takeTag(takePos(raw, n), n);
     t = t.replace(/\[\s*#\s*([^\]]+?)\s*\]/, (m, a) => { n.rid = a; return ''; }).trim();
     const [body, mk] = takeMarker(t, v => REL_DER.test(v));
     if (mk) n.rel = 'derive';
@@ -107,7 +118,7 @@
   /** Lit un fichier Markdown et renvoie la liste des systèmes (un par titre « # »). */
   function parseMarkdown(md) {
     const lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');
-    const defaults = { theme: '', disc: '', style: '', pre: '' };
+    const defaults = { theme: '', disc: '', style: '', pre: '', leg: '' };
     let i = 0;
     if (lines[0] && lines[0].trim() === '---') {
       for (i = 1; i < lines.length && lines[i].trim() !== '---'; i++) {
@@ -123,7 +134,7 @@
       if (!line.trim()) continue;
       let m;
       if ((m = line.match(/^#\s+(.+?)\s*#*\s*$/))) {
-        S = { title: m[1].trim(), theme: defaults.theme, disc: defaults.disc, style: defaults.style, pre: defaults.pre };
+        S = { title: m[1].trim(), theme: defaults.theme, disc: defaults.disc, style: defaults.style, pre: defaults.pre, leg: defaults.leg };
         out.push(S); sec = null; stack = []; last = null; continue;
       }
       if (!S) continue;
@@ -184,6 +195,7 @@
     if (S.theme) out.push('theme: ' + S.theme);
     if (S.disc) out.push('discipline: ' + S.disc);
     if (S.style && styleKey(S.style) !== 'norme') out.push('style: ' + styleKey(S.style));
+    if (S.leg) out.push('legende: ' + S.leg);
     const tree = (list, item) => {
       const kids = childrenMap(list);
       const walk = (n, d) => { out.push('  '.repeat(d) + '- ' + item(n, d)); (kids[n.id] || []).forEach(c => walk(c, d + 1)); };
@@ -191,7 +203,7 @@
     };
     if (S.ctx) {
       out.push('', '## Contexte');
-      S.ctx.items.forEach(n => out.push('- ' + n.t + (n.k === 'actor' ? ' (acteur)' : n.k === 'env' ? ' (environnement)' : '') + (n.lab ? ' : ' + n.lab : '') + posTag(n)));
+      S.ctx.items.forEach(n => out.push('- ' + n.t + (n.k === 'actor' ? ' (acteur)' : n.k === 'env' ? ' (environnement)' : '') + (n.lab ? ' : ' + n.lab : '') + tagMark(n) + posTag(n)));
     }
     if (S.uc) {
       out.push('', "## Cas d'utilisation");
@@ -199,12 +211,12 @@
       const seen = []; S.uc.cases.forEach(c => c.act.forEach(a => { if (!seen.includes(norm(a))) seen.push(norm(a)); }));
       const same = seen.length === S.uc.actors.length && S.uc.actors.every((a, i) => norm(a.t) === seen[i] && a.x == null);
       if (!same) out.push('acteurs: ' + S.uc.actors.map(a => a.t + posTag(a)).join(', '));
-      tree(S.uc.cases, (n) => n.t + (n.p ? (n.rel === 'extend' ? ' (extend)' : ' (include)') : '') + (n.act.length ? ' [' + n.act.join(', ') + ']' : '') + posTag(n));
+      tree(S.uc.cases, (n) => n.t + (n.p ? (n.rel === 'extend' ? ' (extend)' : ' (include)') : '') + (n.act.length ? ' [' + n.act.join(', ') + ']' : '') + tagMark(n) + posTag(n));
     }
     if (S.req) {
       out.push('', '## Exigences');
       if (S.pre && S.pre !== 'E') out.push('prefixe: ' + S.pre);
-      tree(S.req.items, n => (n.t ? n.t + ' : ' : '') + n.txt + (n.p && n.rel === 'derive' ? ' (derive)' : '') + (n.rid ? ' [#' + n.rid + ']' : '') + posTag(n));
+      tree(S.req.items, n => (n.t ? n.t + ' : ' : '') + n.txt + (n.p && n.rel === 'derive' ? ' (derive)' : '') + (n.rid ? ' [#' + n.rid + ']' : '') + tagMark(n) + posTag(n));
     }
     return out.join('\n') + '\n';
   }
@@ -409,6 +421,23 @@
   }
 
   /* ---------- diagramme de contexte ---------- */
+  /* ---------- bulles de légende ---------- */
+  // « M=#b7791f, E=#c0392b » -> { M: '#b7791f', E: '#c0392b' }
+  function legendMap(Sys) {
+    const L = {};
+    String(Sys.leg || '').split(/[,;]/).forEach(p => { const m = p.match(/^\s*(.+?)\s*[=:]\s*(#[0-9a-fA-F]{3,8})\s*$/); if (m) L[norm(m[1])] = m[2]; });
+    return L;
+  }
+  // bulle arrondie posée à cheval sur le bord haut, à droite du bloc (xr = bord droit, yt = bord haut)
+  function bubble(Sys, n, xr, yt) {
+    if (!n.tag) return '';
+    const L = legendMap(Sys), first = n.tag.split(/[\s\/,;+]+/)[0];
+    const c = n.tagC || L[norm(n.tag)] || L[norm(first)] || PAL.acc;
+    const px = 12, w = Math.max(22, MEASURE(n.tag, px, PAL.font, true) + 14), h = 20, x = xr - w - 8, y = yt - h / 2;
+    return `<g class="bulle"><rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${h}" rx="${h / 2}" fill="${esc(c)}" stroke="#fff" stroke-width="1.5"/>` +
+      `<text x="${f1(x + w / 2)}" y="${f1(y + h / 2 + .5)}" font-size="${px}" font-weight="bold" fill="#fff" text-anchor="middle" dominant-baseline="middle">${esc(n.tag)}</text></g>`;
+  }
+
   function drawCtx(Sys, opts) {
     const items = Sys.ctx.items, S = {}, P = {};
     const mSys = wrap(Sys.title, 210, 22, true), st = wrap('«système»', 300, 14);
@@ -441,6 +470,7 @@
       let g = grp(n.id, opts);
       if (n.k === 'actor') g += actorShape(p, s, n.t);
       else g += D.rect(p.x - s.rx, p.y - s.ry, 2 * s.rx, 2 * s.ry, { r: n.k === 'env' ? 14 : 0, dash: n.k === 'env', seed: hash(n.t) }) + textEl(s.m, p.x, p.y, PAL.ink);
+      g += bubble(Sys, n, p.x + s.rx, p.y - s.ry);
       shapes += g + '</g>';
     });
     const box = boxes(P, S);
@@ -515,7 +545,7 @@
       links += D.line(a, b, PAL.line, { dash: 1 }) + D.arrow(b, Math.atan2(b.y - a.y, b.x - a.x), PAL.line);
       labs += label(wrap(c.rel === 'extend' ? '«extend»' : '«include»', 300, 13), (a.x + b.x) / 2, (a.y + b.y) / 2 - 2, PAL.line);
     });
-    cases.forEach(c => { const p = P[c.id], s = S[c.id]; shapes += grp(c.id, opts) + D.ellipse(p.x, p.y, s.rx, s.ry, { c: PAL.hand ? PAL.acc : PAL.ink, seed: hash(c.t) }) + textEl(s.m, p.x, p.y, PAL.ink) + '</g>'; });
+    cases.forEach(c => { const p = P[c.id], s = S[c.id]; shapes += grp(c.id, opts) + D.ellipse(p.x, p.y, s.rx, s.ry, { c: PAL.hand ? PAL.acc : PAL.ink, seed: hash(c.t) }) + textEl(s.m, p.x, p.y, PAL.ink) + bubble(Sys, c, p.x + s.rx * .78, p.y - s.ry * .62) + '</g>'; });
     U.actors.forEach(a => { shapes += grp(a.id, opts) + actorShape(P[a.id], S[a.id], a.t) + '</g>'; });
     const box = boxes(P, S); box.push([B.x0, B.y0, B.x1, B.y1]);
     return { body: frameUc + `<g>${links}</g>${shapes}<g>${labs}</g>`, box, P };
@@ -594,6 +624,7 @@
       g += D.line({ x: x0, y: y0 + s.head }, { x: x0 + 2 * s.rx, y: y0 + s.head }, PAL.ink, { w: PAL.hand ? 2 : 1.2 });
       g += textEl(s.st, p.x, y0 + 10 + s.st.h / 2, PAL.ink, ' font-style="italic"') + textEl(s.nm, p.x, y0 + 10 + s.st.h + s.nm.h / 2, PAL.ink);
       g += leftText(s.id, x0 + 12, y0 + s.head + 10, PAL.acc) + leftText(s.tx, x0 + 12, y0 + s.head + 10 + s.id.h, PAL.ink);
+      g += bubble(Sys, n, x0 + 2 * s.rx, y0);
       shapes += g + '</g>';
     });
     return { body: `<g>${links}</g>${shapes}<g>${labs}</g>`, box: boxes(P, S), P };
@@ -650,5 +681,5 @@
     return w;
   }
 
-  return { STYLES, KINDS, styleKey, parseMarkdown, toMarkdown, kinds, reqCodes, render, movable, check, slug, nid, esc, approxMeasure, childrenMap };
+  return { STYLES, KINDS, styleKey, legendMap, parseMarkdown, toMarkdown, kinds, reqCodes, render, movable, check, slug, nid, esc, approxMeasure, childrenMap };
 });

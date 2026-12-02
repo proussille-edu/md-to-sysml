@@ -52,6 +52,7 @@ discipline: Technologie - Cycle 4
 | `# Nom du système` | un système (trois diagrammes). Plusieurs `#` dans un fichier = plusieurs systèmes |
 | `theme:` `discipline:` | en-tête des fiches (à gauche et à droite) |
 | `style: feutre` | tracé à la main, orange, comme les neurones descriptifs. Par défaut : tracé net, proche des manuels |
+| `legende: M=#b7791f, E=#c0392b, I=#2b6cb0` | couleur de chaque bulle de légende (voir ci-dessous) |
 
 Un en-tête YAML facultatif (`---` … `---`) en début de fichier donne des valeurs par défaut à tous ses systèmes.
 Une section absente (par exemple pas de `## Exigences`) ne produit simplement pas ce diagramme.
@@ -82,6 +83,21 @@ Une section absente (par exemple pas de `## Exigences`) ne produit simplement pa
 | `(derive)` à la fin | indentée : elle dérive de l'exigence du dessus `«deriveReqt»` (flèche pointillée) |
 | `prefixe: Ex` | change le préfixe des identifiants (Ex1, Ex1.1…) |
 | `[#REQ-04]` | impose un identifiant (ses sous-exigences deviennent REQ-04.1…) |
+
+### Bulles de légende
+
+`{M}` à la fin d'une ligne (contexte, cas d'utilisation ou exigence) ajoute une bulle colorée en haut à droite du bloc, par exemple pour indiquer le champ Matière / Énergie / Information :
+
+```markdown
+legende: M=#b7791f, E=#c0392b, I=#2b6cb0
+
+## Exigences
+- Masse : La créature doit peser moins de 1 kg. {M}
+- Éclairage : Une LED s'allume à l'approche. {I}
+- Sécurité : Aucun câble dans les pièces mobiles. {M / E}
+```
+
+La couleur vient de la ligne `legende:` (pour `{M / E}`, celle de la première lettre). On peut aussi la donner directement : `{M #b7791f}`. Sans couleur connue, la bulle prend la couleur d'accent du style.
 
 ### Positions
 
