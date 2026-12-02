@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Diagrammes SysML</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Atkinson+Hyperlegible:wght@400;700&family=Source+Sans+3:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Même esprit que l'éditeur des neurones descriptifs : un outil de prof sobre et imprimable.
+   Laptop : éditeur Markdown à gauche, diagramme collant à droite ; téléphone : diagramme puis éditeur. */
+:root{color-scheme:light dark;--bg:light-dark(#f4efe8,#1d1915);--panel:light-dark(#fffdf9,#28221d);--ink:light-dark(#1d1a17,#f1ebe3);--mute:light-dark(#6d655c,#b3a99d);--line:light-dark(#ddd3c6,#463d35);--or:light-dark(#c4540f,#f08a4b);--or2:light-dark(#fde3cf,#4a2e1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.wrap{padding-block:20px 40px;padding-inline:max(3vw,16px);max-width:1600px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 24px;margin-bottom:16px}
+h1{font:400 clamp(32px,4vw,46px)/1.05 "Patrick Hand",cursive;margin:0}
+h1 b{color:var(--or);font-weight:400}
+header p{margin:4px 0 0;color:var(--mute);max-width:62ch}
+.lib{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lib select{max-width:min(380px,100%)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:1000px){.grid{grid-template-columns:430px minmax(0,1fr)}.mapcol{order:2;position:sticky;top:12px;align-self:start}.ed{order:1}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.sheet{background:#fff;border-radius:10px;border:1px solid var(--line);overflow:hidden;touch-action:none;min-height:200px;display:grid;place-items:center}
+.sheet svg{display:block;width:100%;height:auto;max-height:calc(100svh - 190px);user-select:none}
+.sheet .empty{color:#6d655c;padding:40px 20px;text-align:center}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.bar .sp{flex:1}
+button,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px}
+button:hover{border-color:var(--or)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--or);outline-offset:1px}
+button.pri{background:var(--or);border-color:var(--or);color:#fff;font-weight:700}
+select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:16px}
+.kinds{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.kinds button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font:400 22px "Patrick Hand",cursive;padding:4px 12px}
+.kinds button[aria-selected=true]{border-bottom-color:var(--or);color:var(--or)}
+.kinds button:disabled{text-decoration:line-through}
+.edhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.edhead h2{font:400 24px/1.1 "Patrick Hand",cursive;margin:0}
+#md{width:100%;min-height:560px;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical;tab-size:2}
+.mdstate{font-size:13px;margin:6px 0 0;color:var(--mute)}
+.mdstate.err{color:#b3261e}
+details.syn{margin-top:12px;font-size:14px}
+details.syn summary{cursor:pointer;color:var(--or);font-weight:700}
+details.syn code{font-size:13px;background:var(--bg);padding:1px 4px;border-radius:4px}
+details.syn ul{padding-left:18px;margin:8px 0}
+details.syn h3{font-size:14px;margin:10px 0 2px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+</style>
+<script src="sysml-core.js?v=05108c51"></script>
+<script src="modeles.js?v=5e7b7a37"></script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Diagrammes <b>SysML</b></h1>
+    <p>Un fichier Markdown par système : on décrit le contexte, les cas d'utilisation et les exigences en listes, les trois diagrammes se dessinent tout seuls.</p>
+  </div>
+  <div class="lib">
+    <select id="pick" aria-label="Choisir un système"></select>
+    <button id="bNew">Nouveau</button>
+    <button id="bSave" class="pri">Enregistrer</button>
+    <button id="bDel">Supprimer</button>
+  </div>
+</header>
+
+<div class="grid">
+  <div class="mapcol">
+    <div class="kinds" role="tablist" id="kinds"></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="bar">
+      <button id="bReset">Réorganiser</button>
+      <button id="bUndo">Annuler</button>
+      <span class="sp"></span>
+      <button id="bMd">.md</button>
+      <button id="bSvg">SVG</button>
+      <button id="bPng">PNG</button>
+      <button id="bImp">Ouvrir un .md</button>
+      <input type="file" id="fImp" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden>
+    </div>
+    <p class="hint">Glissez un élément pour le déplacer : sa position est gardée dans le Markdown (<code>[@x,y]</code>). « Réorganiser » revient à la disposition automatique.</p>
+  </div>
+
+  <div class="ed panel">
+    <div class="edhead"><h2>Markdown</h2><button id="bCopy">Copier</button></div>
+    <textarea id="md" spellcheck="false" wrap="off" aria-label="Source Markdown"></textarea>
+    <p class="mdstate" id="mdState"></p>
+    <details class="syn" open>
+      <summary>Syntaxe</summary>
+      <ul>
+        <li><code># Nom du système</code> : un système, donc trois diagrammes. Plusieurs <code>#</code> dans un fichier donnent plusieurs systèmes.</li>
+        <li><code>theme: …</code>, <code>discipline: …</code> (en-tête) et <code>style: feutre</code> (tracé à la main) sous le titre.</li>
+      </ul>
+      <h3>## Contexte</h3>
+      <ul>
+        <li><code>- Utilisateur (acteur) : conduit la trottinette</code> : un acteur (bonhomme) et ce qu'il fait avec le système.</li>
+        <li><code>- Chargeur : recharge la batterie</code> : un élément extérieur (bloc).</li>
+        <li><code>- Pluie (environnement) : …</code> : un élément du milieu extérieur (cadre pointillé).</li>
+      </ul>
+      <h3>## Cas d'utilisation</h3>
+      <ul>
+        <li><code>- Se déplacer [Utilisateur]</code> : un cas d'utilisation et ses acteurs entre crochets (séparés par des virgules).</li>
+        <li>Un cas indenté dessous est inclus <code>(include)</code>, ou l'étend avec <code>(extend)</code>.</li>
+        <li><code>acteurs: Utilisateur, Chargeur</code> : facultatif, fixe l'ordre (le premier est à gauche).</li>
+      </ul>
+      <h3>## Exigences</h3>
+      <ul>
+        <li><code>- Autonomie : La trottinette doit parcourir 20 km.</code> : nom puis texte, numérotée E1, E1.1…</li>
+        <li>Une exigence indentée dessous est contenue (⊕), ou dérivée avec <code>(derive)</code>.</li>
+        <li><code>prefixe: Ex</code> change le préfixe, <code>[#REQ-04]</code> impose un identifiant.</li>
+      </ul>
+    </details>
+    <p class="note">Vos systèmes sont gardés dans ce navigateur. Pour les versionner, téléchargez le .md et déposez-le dans le dossier <code>systemes/</code> du dépôt.</p>
+  </div>
+</div>
+</div>
+
+<script>
+{
+const Y=window.SysML;
+const $=id=>document.getElementById(id);
+const esc=Y.esc;
+const PRESETS=Y.parseMarkdown(window.SYSML_MODELES||'');
+const BLANK=`# Mon système
+theme: Thème
+discipline: Technologie - Cycle 4
+
+## Contexte
+- Utilisateur (acteur) : utilise le système
+- Élément extérieur : interagit avec le système
+
+## Cas d'utilisation
+- Utiliser le système [Utilisateur]
+
+## Exigences
+- Fonction principale : Le système doit …
+`;
+const blank=()=>Y.parseMarkdown(BLANK)[0];
+const LS='sysml-library-v1';
+const ls={get(){try{return JSON.parse(localStorage.getItem(LS))||[]}catch(e){return[]}},set(v){try{localStorage.setItem(LS,JSON.stringify(v))}catch(e){}}};
+let lib=ls.get();
+let src='p0';let M=structuredClone(PRESETS[0]||blank());
+let kind='ctx';try{kind=localStorage.getItem('sysml-kind')||'ctx'}catch(e){}
+const hist=[];const snap=()=>{hist.push(JSON.stringify(M));if(hist.length>60)hist.shift()};
+
+/* mesure exacte du texte dans le navigateur */
+const cv=document.createElement('canvas').getContext('2d');
+const measure=(t,px,f,bold)=>{cv.font=(bold?'bold ':'')+px+'px '+f;return cv.measureText(t).width};
+
+/* ---- diagramme ---- */
+let P=null;
+function drawKinds(){const have=Y.kinds(M);
+  $('kinds').innerHTML=Object.entries(Y.KINDS).map(([k,l])=>`<button role="tab" data-k="${k}" aria-selected="${k===kind}" title="${have.includes(k)?'':'Section absente du Markdown'}">${esc(l)}</button>`).join('')}
+$('kinds').onclick=e=>{const b=e.target.closest('button');if(!b)return;kind=b.dataset.k;try{localStorage.setItem('sysml-kind',kind)}catch(e){}drawKinds();drawMap()};
+function drawMap(){
+  if(!Y.kinds(M).includes(kind)){P=null;$('sheet').innerHTML=`<p class="empty">Pas encore de section « ## ${esc(Y.KINDS[kind])} » dans le Markdown.</p>`;return}
+  const r=Y.render(M,kind,{measure,interactive:true});P=r.P;$('sheet').innerHTML=r.svg}
+
+/* ---- Markdown ---- */
+let mdTimer=null;
+function syncMd(){if(document.activeElement!==$('md'))$('md').value=Y.toMarkdown(M);setMdState()}
+function setMdState(msg,err){const s=$('mdState');s.classList.toggle('err',!!err);
+  if(msg){s.textContent=msg;return}const w=Y.check(M);s.classList.toggle('err',!!w.length);
+  s.textContent=w.length?'⚠ '+w.join(' · '):Y.kinds(M).map(k=>Y.KINDS[k]).join(' · ')}
+$('md').addEventListener('focus',()=>snap());
+$('md').addEventListener('input',()=>{clearTimeout(mdTimer);mdTimer=setTimeout(()=>{const list=Y.parseMarkdown($('md').value);
+  if(!list.length){setMdState('Ajoutez une ligne « # Nom du système » pour commencer.',true);return}
+  M=list[0];render();setMdState(list.length>1?`Ce texte contient ${list.length} systèmes : seul le premier est affiché. Utilisez « Ouvrir un .md » pour les importer tous.`:'')},250)});
+$('md').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const t=e.target,s=t.selectionStart;t.setRangeText('  ',s,t.selectionEnd,'end');t.dispatchEvent(new Event('input'))}});
+$('md').addEventListener('blur',()=>{$('md').value=Y.toMarkdown(M);setMdState()});
+$('bCopy').onclick=async()=>{const txt=Y.toMarkdown(M);let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}flash($('bCopy'),ok?'Copié ✓':'Copie impossible')};
+function render(){drawKinds();drawMap();syncMd()}
+
+/* ---- glisser ---- */
+let drag=null;
+const toSvg=(svg,e)=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
+$('sheet').addEventListener('pointerdown',e=>{const g=e.target.closest('.nd');if(!g||!P)return;const svg=$('sheet').querySelector('svg');const id=g.dataset.id;const p=toSvg(svg,e);
+  drag={id,svg,sx:p.x,sy:p.y,ox:P[id].x,oy:P[id].y,moved:false,g};$('sheet').setPointerCapture(e.pointerId)});
+$('sheet').addEventListener('pointermove',e=>{if(!drag)return;const p=toSvg(drag.svg,e);const dx=p.x-drag.sx,dy=p.y-drag.sy;
+  if(!drag.moved&&Math.hypot(dx,dy)<5)return;if(!drag.moved){snap();drag.moved=true}
+  const n=Y.movable(M,kind).find(x=>x.id===drag.id);if(n){n.x=drag.ox+dx;n.y=drag.oy+dy}drag.g.setAttribute('transform',`translate(${dx},${dy})`)});
+$('sheet').addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;if(!d.moved)return;
+  // les autres éléments gardent leur place actuelle
+  Y.movable(M,kind).forEach(n=>{if(n.x==null&&P[n.id]){n.x=P[n.id].x;n.y=P[n.id].y}});drawMap();syncMd()});
+$('bReset').onclick=()=>{snap();Y.movable(M,kind).forEach(n=>{delete n.x;delete n.y});render()};
+$('bUndo').onclick=()=>{const s=hist.pop();if(s){M=JSON.parse(s);render()}};
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/TEXTAREA|INPUT/.test(document.activeElement.tagName)){e.preventDefault();$('bUndo').click()}});
+
+/* ---- bibliothèque ---- */
+function drawPick(){$('pick').innerHTML=`<optgroup label="Modèles">${PRESETS.map((p,i)=>`<option value="p${i}">${esc(p.title)}</option>`).join('')}</optgroup>`+
+  (lib.length?`<optgroup label="Mes systèmes">${lib.map((p,i)=>`<option value="u${i}">${esc(p.title)}</option>`).join('')}</optgroup>`:'');$('pick').value=src;$('bDel').disabled=!src.startsWith('u')}
+const load=v=>{snap();M=structuredClone(v[0]==='p'?PRESETS[+v.slice(1)]:lib[+v.slice(1)]);src=v;$('md').value=Y.toMarkdown(M);render();drawPick()};
+$('pick').onchange=e=>load(e.target.value);
+$('bNew').onclick=()=>{snap();M=blank();lib.push(structuredClone(M));ls.set(lib);src='u'+(lib.length-1);$('md').value=Y.toMarkdown(M);render();drawPick()};
+$('bSave').onclick=()=>{if(src.startsWith('u'))lib[+src.slice(1)]=structuredClone(M);else{lib.push(structuredClone(M));src='u'+(lib.length-1)}ls.set(lib);drawPick();flash($('bSave'),'Enregistré ✓')};
+$('bDel').onclick=()=>{if(!src.startsWith('u'))return;const b=$('bDel');if(!b._c){b._c=1;b.textContent='Confirmer ?';setTimeout(()=>{b._c=0;b.textContent='Supprimer'},3000);return}
+  b._c=0;b.textContent='Supprimer';lib.splice(+src.slice(1),1);ls.set(lib);load('p0')};
+const flash=(b,t)=>{const o=b.dataset.l||(b.dataset.l=b.textContent);b.textContent=t;setTimeout(()=>b.textContent=o,1400)};
+
+/* ---- fichiers ---- */
+let dl=null;
+async function save(name,data,btn){
+  if(dl){try{await dl.save({filename:name,data})}catch(e){if(e&&e.code!=='declined')flash(btn,'Échec')}return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){flash(btn,'Indisponible ici')}}
+// polices intégrées au SVG exporté pour qu'il s'affiche partout pareil
+async function getFont(){try{const style=Y.styleKey(M.style);const css=await (await fetch(style==='feutre'?'https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Atkinson+Hyperlegible':'https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;700')).text();
+  const faces=[...css.matchAll(/\/\*\s*latin\s*\*\/\s*@font-face\s*\{([^}]*)\}/g)].map(m=>m[1]);const out=[];
+  for(const f of faces){const u=(f.match(/url\((https:[^)]+)\)/)||[])[1],w=(f.match(/font-weight:\s*(\d+)/)||[])[1]||'400',fam=(f.match(/font-family:\s*'([^']+)'/)||[])[1];if(!u||!fam)continue;
+    const b=await (await fetch(u)).blob();const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});out.push(`@font-face{font-family:'${fam}';font-weight:${w};src:url(${d})}`)}
+  return out.join('')}catch(e){return''}}
+const SUF={ctx:'contexte',uc:'cas-utilisation',req:'exigences'};
+const fname=ext=>Y.slug(M.title)+'-'+SUF[kind]+'.'+ext;
+const exportSvg=async()=>Y.render(M,kind,{measure,fontCss:await getFont()});
+$('bMd').onclick=()=>save(Y.slug(M.title)+'.md',Y.toMarkdown(M),$('bMd'));
+$('bSvg').onclick=async()=>{if(!P)return flash($('bSvg'),'Rien à exporter');const r=await exportSvg();save(fname('svg'),r.svg,$('bSvg'))};
+$('bPng').onclick=async()=>{if(!P)return flash($('bPng'),'Rien à exporter');const r=await exportSvg();const img=new Image();const url=URL.createObjectURL(new Blob([r.svg],{type:'image/svg+xml'}));
+  img.onload=()=>{const sc=2.5;const c=document.createElement('canvas');c.width=r.vb.W*sc;c.height=r.vb.H*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    c.toBlob(b=>save(fname('png'),b,$('bPng')),'image/png')};img.onerror=()=>flash($('bPng'),'Échec');img.src=url};
+$('bImp').onclick=()=>$('fImp').click();
+$('fImp').onchange=async e=>{let added=0;for(const f of e.target.files){try{Y.parseMarkdown(await f.text()).forEach(m=>{lib.push(m);added++})}catch(err){}}
+  e.target.value='';if(!added){flash($('bImp'),'Aucun système « # »');return}ls.set(lib);load('u'+(lib.length-added));flash($('bImp'),added+' système'+(added>1?'s':'')+' importé'+(added>1?'s':''))};
+
+(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}})();
+drawPick();$('md').value=Y.toMarkdown(M);render();
+document.fonts&&Promise.all(['16px "Patrick Hand"','16px "Source Sans 3"','bold 16px "Source Sans 3"'].map(f=>document.fonts.load(f).catch(()=>{}))).then(()=>document.fonts.ready).then(()=>drawMap());
+}
+</script>
+</body>
+</html>
