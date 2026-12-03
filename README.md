@@ -124,3 +124,10 @@ Hors ligne : ouvrez `index.html` dans un navigateur (un double-clic suffit).
 - On tape le Markdown à gauche, le diagramme se dessine en direct ; les onglets **Contexte**, **Cas d'utilisation** et **Exigences** passent d'un diagramme à l'autre.
 - On peut **déplacer les éléments** à la souris ; la position est gardée dans le Markdown. **Réorganiser** revient à la disposition automatique.
 - Export **.md**, **SVG** et **PNG** du diagramme affiché. Pour versionner un système fait dans l'éditeur, téléchargez le `.md` et ajoutez-le à `systemes/`.
+
+## Non-référencement
+
+Le site n'est pas destiné à apparaître dans les moteurs de recherche :
+`index.html` porte une balise `<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">`
+et `robots.txt` interdit l'exploration (`Disallow: /`).
+GitHub Pages ne permet pas d'ajouter un en-tête HTTP `X-Robots-Tag` ; c'est donc la balise meta qui fait foi.
