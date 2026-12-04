@@ -28,8 +28,8 @@
   const INK = '#1d1a17';
   // « norme » : tracé net, proche des manuels (par défaut) ; « feutre » : tracé à la main, comme les neurones descriptifs
   const STYLES = {
-    norme: { font: FONT_SS, hfont: FONT_SS, acc: '#c4540f', ink: INK, line: '#3a3530', sys: '#fdeee3', req: '#eef2f8', uc: '#fff', head: '#333', rule: '#999', hand: false },
-    feutre: { font: FONT_PH, hfont: 'Atkinson Hyperlegible, Arial, sans-serif', acc: '#ec6a1c', ink: INK, line: '#ec6a1c', sys: '#fff4ec', req: '#fff', uc: '#fff', head: '#333', rule: '#999', hand: true }
+    norme: { font: FONT_SS, acc: '#c4540f', ink: INK, line: '#3a3530', sys: '#fdeee3', req: '#eef2f8', uc: '#fff', hand: false },
+    feutre: { font: FONT_PH, acc: '#ec6a1c', ink: INK, line: '#ec6a1c', sys: '#fff4ec', req: '#fff', uc: '#fff', hand: true }
   };
   const styleKey = v => { const k = norm(v || ''); return k === 'feutre' || k === 'main' || k === 'orange' ? 'feutre' : 'norme'; };
   let PAL = STYLES.norme;
@@ -653,16 +653,11 @@
     const frame = (PAL.hand ? `<g fill="${PAL.ink}">${inkRect(fx0, fy0, fx1 - fx0, fy1 - fy0, 2.4, hash(Sys.title + kind))}${inkSeg({ x: fx0, y: fy0 + th }, { x: fx0 + tw - 10, y: fy0 + th }, 2.2, 3)}${inkSeg({ x: fx0 + tw - 10, y: fy0 + th }, { x: fx0 + tw, y: fy0 + th - 10 }, 2.2, 4)}${inkSeg({ x: fx0 + tw, y: fy0 + th - 10 }, { x: fx0 + tw, y: fy0 }, 2.2, 5)}</g>`
       : `<rect x="${f1(fx0)}" y="${f1(fy0)}" width="${f1(fx1 - fx0)}" height="${f1(fy1 - fy0)}" fill="none" stroke="${PAL.ink}" stroke-width="1.4"/><path d="M${f1(fx0)},${f1(fy0 + th)}H${f1(fx0 + tw - 10)}L${f1(fx0 + tw)},${f1(fy0 + th - 10)}V${f1(fy0)}" fill="#fff" stroke="${PAL.ink}" stroke-width="1.4"/>`) +
       `<text x="${f1(fx0 + 10)}" y="${f1(fy0 + th / 2 + 1)}" font-size="15" fill="${PAL.ink}" dominant-baseline="middle"><tspan font-weight="bold">${esc(TABS[kind])}</tspan> ${esc(Sys.title)}</text>`;
-    // en-tête : thème à gauche, type de diagramme au centre, discipline à droite
-    const x0 = fx0 - 24, x1 = fx1 + 24, y0 = fy0 - 50, y1 = fy1 + 24, W = x1 - x0, H = y1 - y0, hy = y0 + 22;
-    const head = `<g font-family="${esc(PAL.hfont)}" font-size="14" fill="${PAL.head}" dominant-baseline="middle">` +
-      (Sys.theme ? `<text x="${f1(x0 + 24)}" y="${f1(hy)}">${esc(Sys.theme)}</text>` : '') +
-      `<text x="${f1(x0 + W / 2)}" y="${f1(hy)}" text-anchor="middle" font-weight="bold" font-size="15">Diagramme ${kind === 'ctx' ? 'de contexte' : kind === 'uc' ? "des cas d'utilisation" : 'des exigences'}</text>` +
-      (Sys.disc ? `<text x="${f1(x1 - 24)}" y="${f1(hy)}" text-anchor="end">${esc(Sys.disc)}</text>` : '') +
-      `<line x1="${f1(x0 + 24)}" x2="${f1(x1 - 24)}" y1="${f1(y0 + 36)}" y2="${f1(y0 + 36)}" stroke="${PAL.rule}"/></g>`;
+    // pas d'en-tête au-dessus du cadre : l'onglet SysML suffit
+    const x0 = fx0 - 24, x1 = fx1 + 24, y0 = fy0 - 24, y1 = fy1 + 24, W = x1 - x0, H = y1 - y0;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f1(x0)} ${f1(y0)} ${f1(W)} ${f1(H)}" width="${Math.round(W)}" height="${Math.round(H)}" font-family="${esc(PAL.font)}">
 <defs><style>${opts.fontCss || ''}</style></defs>
-<rect x="${f1(x0)}" y="${f1(y0)}" width="${f1(W)}" height="${f1(H)}" fill="#fff"/>${head}${frame}${r.body}</svg>`;
+<rect x="${f1(x0)}" y="${f1(y0)}" width="${f1(W)}" height="${f1(H)}" fill="#fff"/>${frame}${r.body}</svg>`;
     return { svg, vb: { x0, y0, W, H }, P: r.P };
   }
 
