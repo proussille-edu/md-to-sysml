@@ -50,7 +50,7 @@ discipline: Technologie - Cycle 4
 | Syntaxe | Effet |
 |---|---|
 | `# Nom du système` | un système (trois diagrammes). Plusieurs `#` dans un fichier = plusieurs systèmes |
-| `theme:` `discipline:` | en-tête des fiches (à gauche et à droite) |
+| `theme:` `discipline:` | métadonnées facultatives (plus affichées sur les diagrammes) |
 | `style: feutre` | tracé à la main, orange, comme les neurones descriptifs. Par défaut : tracé net, proche des manuels |
 | `legende: M=#b7791f, E=#c0392b, I=#2b6cb0` | couleur de chaque bulle de légende (voir ci-dessous) |
 
