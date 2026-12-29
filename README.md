@@ -131,3 +131,7 @@ Le site n'est pas destiné à apparaître dans les moteurs de recherche :
 `index.html` porte une balise `<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">`
 et `robots.txt` interdit l'exploration (`Disallow: /`).
 GitHub Pages ne permet pas d'ajouter un en-tête HTTP `X-Robots-Tag` ; c'est donc la balise meta qui fait foi.
+
+## Licence
+
+[MIT](LICENSE) : réutilisation, modification et partage libres, en conservant la mention de l'auteur.
